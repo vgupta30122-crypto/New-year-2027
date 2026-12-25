@@ -1,7 +1,5 @@
 import React from 'react';
 import {
-  Volume2,
-  VolumeX,
   ChevronLeft,
   ChevronRight,
   Pause,
@@ -10,13 +8,12 @@ import {
   Gauge,
 } from 'lucide-react';
 import { SCENES } from '../constants/scenes.js';
+import { AudioController } from './AudioController.jsx';
 
 export function CinemaHUD({
   sceneIndex,
   sceneProgress,
-  isMuted,
-  soundStarted,
-  onToggleSound,
+  audio,
   isAutoPlay,
   onToggleAutoPlay,
   onSelectScene,
@@ -59,23 +56,7 @@ export function CinemaHUD({
             <span className="hidden sm:inline">{lowQuality ? 'Eco' : 'Ultra'}</span>
           </button>
 
-          <button
-            type="button"
-            onClick={onToggleSound}
-            className="flex items-center gap-1.5 rounded-full border border-white/15 bg-black/35 px-3.5 py-1.5 text-[10px] tracking-[0.22em] uppercase text-white/85 backdrop-blur-md transition hover:border-amber-300/50 hover:text-amber-200"
-          >
-            {soundStarted && !isMuted ? (
-              <>
-                <Volume2 className="h-3.5 w-3.5 text-amber-300" />
-                <span className="hidden sm:inline">Sound On</span>
-              </>
-            ) : (
-              <>
-                <VolumeX className="h-3.5 w-3.5 text-white/60" />
-                <span className="hidden sm:inline">{soundStarted ? 'Muted' : 'Enable Sound'}</span>
-              </>
-            )}
-          </button>
+          <AudioController audio={audio} />
         </div>
       </div>
 

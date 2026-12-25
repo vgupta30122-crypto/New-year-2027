@@ -1,36 +1,25 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { CinemaCanvas } from './components/CinemaCanvas.jsx';
 import { NarrativeOverlay } from './components/NarrativeOverlay.jsx';
 import { CinemaHUD } from './components/CinemaHUD.jsx';
+import { AudioEntryPrompt } from './components/AudioEntryPrompt.jsx';
 import { LoadingVeil } from './components/LoadingVeil.jsx';
 import { WebGLFallback } from './components/WebGLFallback.jsx';
 import { ErrorBoundary } from './components/ErrorBoundary.jsx';
 import { useCountdown } from './hooks/useCountdown.js';
 import { useDeviceCapabilities } from './hooks/useDeviceCapabilities.js';
 import { useExperienceState } from './hooks/useExperienceState.js';
-import { audioEngine } from './audio/AudioEngine.js';
+import { useAudio } from './hooks/useAudio.js';
 
 export function App() {
   const timeLeft = useCountdown();
   const { webglSupported, lowQuality, prefersReducedMotion, toggleQuality } = useDeviceCapabilities();
+  const audio = useAudio();
   const experience = useExperienceState({
     isTargetPassed: timeLeft.isComplete,
     prefersReducedMotion,
+    paused: !audio.hasEntered,
   });
-
-  const [soundStarted, setSoundStarted] = useState(false);
-  const [isMuted, setIsMuted] = useState(false);
-
-  const handleToggleSound = async () => {
-    if (!soundStarted) {
-      const ok = await audioEngine.start();
-      setSoundStarted(ok);
-      setIsMuted(!ok);
-    } else {
-      const muted = audioEngine.toggleMute();
-      setIsMuted(muted);
-    }
-  };
 
   if (!webglSupported) {
     return <WebGLFallback timeLeft={timeLeft} />;
@@ -52,30 +41,39 @@ export function App() {
           replaySeed={experience.replaySeed}
         />
 
-        <NarrativeOverlay
-          sceneId={experience.currentScene.id}
-          sceneProgress={experience.sceneProgress}
-          portalActivating={experience.portalActivating}
-          onActivatePortal={experience.activatePortal}
-          onNext={experience.nextScene}
-          onReplay={experience.replayExperience}
-          onTriggerFirework={experience.triggerFirework}
-        />
+        {audio.hasEntered && (
+          <>
+            <NarrativeOverlay
+              sceneId={experience.currentScene.id}
+              sceneProgress={experience.sceneProgress}
+              portalActivating={experience.portalActivating}
+              onActivatePortal={experience.activatePortal}
+              onNext={experience.nextScene}
+              onReplay={experience.replayExperience}
+              onTriggerFirework={experience.triggerFirework}
+            />
 
-        <CinemaHUD
-          sceneIndex={experience.sceneIndex}
-          sceneProgress={experience.sceneProgress}
-          isMuted={isMuted}
-          soundStarted={soundStarted}
-          onToggleSound={handleToggleSound}
-          isAutoPlay={experience.isAutoPlay}
-          onToggleAutoPlay={experience.toggleAutoPlay}
-          onSelectScene={experience.goToScene}
-          onPrev={experience.prevScene}
-          onNext={experience.nextScene}
-          lowQuality={lowQuality}
-          onToggleQuality={toggleQuality}
-        />
+            <CinemaHUD
+              sceneIndex={experience.sceneIndex}
+              sceneProgress={experience.sceneProgress}
+              audio={audio}
+              isAutoPlay={experience.isAutoPlay}
+              onToggleAutoPlay={experience.toggleAutoPlay}
+              onSelectScene={experience.goToScene}
+              onPrev={experience.prevScene}
+              onNext={experience.nextScene}
+              lowQuality={lowQuality}
+              onToggleQuality={toggleQuality}
+            />
+          </>
+        )}
+
+        {!audio.hasEntered && (
+          <AudioEntryPrompt
+            onEnterWithSound={() => audio.enterWithSound(experience.currentScene.id)}
+            onEnterSilently={() => audio.enterSilently(experience.currentScene.id)}
+          />
+        )}
 
         <LoadingVeil active={experience.isTransitioning} />
       </main>

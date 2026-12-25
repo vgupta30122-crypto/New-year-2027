@@ -153,7 +153,7 @@ export function GoldenYear2027({ progress = 0 }) {
       <group ref={heroGroupRef} visible={showYear}>
         <Center>
           <Text3D
-            font="/fonts/helvetiker_bold.typeface.json"
+            font={`${import.meta.env.BASE_URL}fonts/helvetiker_bold.typeface.json`}
             size={2.75}
             height={0.78}
             curveSegments={14}

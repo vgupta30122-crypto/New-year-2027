@@ -170,7 +170,7 @@ export function AstronomicalClock({ timeLeft }) {
       {/* Live 3D glowing countdown typography */}
       <Center position={[0, 0.28, 0.25]}>
         <Text3D
-          font="/fonts/helvetiker_bold.typeface.json"
+          font={`${import.meta.env.BASE_URL}fonts/helvetiker_bold.typeface.json`}
           size={0.78}
           height={0.22}
           curveSegments={6}

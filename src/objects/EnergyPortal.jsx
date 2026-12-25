@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { portalVortexVertexShader, portalVortexFragmentShader } from '../shaders/portalVortexShader.js';
+import { audioManager } from '../audio/AudioManager.js';
 
 export function EnergyPortal({ activating = false, onActivate }) {
   const outerRingRef = useRef();
@@ -68,6 +69,7 @@ export function EnergyPortal({ activating = false, onActivate }) {
     const targetCharge = activating ? 1 : hovered ? 0.35 : 0;
     chargeRef.current = THREE.MathUtils.lerp(chargeRef.current, targetCharge, dt * (activating ? 1.8 : 3.2));
     const charge = chargeRef.current;
+    audioManager.setPortalIntensity(charge);
 
     if (vortexMatRef.current) {
       vortexMatRef.current.uniforms.uTime.value += dt;
@@ -127,7 +129,10 @@ export function EnergyPortal({ activating = false, onActivate }) {
 
       {/* Custom GLSL swirling vortex interior */}
       <mesh
-        onPointerOver={() => setHovered(true)}
+        onPointerOver={() => {
+          setHovered(true);
+          audioManager.playHover();
+        }}
         onPointerOut={() => setHovered(false)}
         onClick={onActivate}
       >
@@ -254,7 +259,10 @@ export function EnergyPortal({ activating = false, onActivate }) {
           <button
             type="button"
             onClick={onActivate}
-            onMouseEnter={() => setHovered(true)}
+            onMouseEnter={() => {
+              setHovered(true);
+              audioManager.playHover();
+            }}
             onMouseLeave={() => setHovered(false)}
             className="group relative whitespace-nowrap px-7 py-3.5 rounded-full border border-cyan-300/70 bg-[#08071b]/70 backdrop-blur-md text-xs sm:text-sm font-semibold tracking-[0.28em] text-[#fff6d6] uppercase transition-all duration-300 hover:scale-105 hover:border-amber-300 hover:bg-[#140d33]/85 animate-pulse-glow cursor-pointer"
           >

@@ -19,7 +19,7 @@ export function Hello2027Title() {
       <pointLight position={[0, -3, 3]} color="#f7c948" intensity={6.5} distance={26} decay={1.8} />
       <Center>
         <Text3D
-          font="/fonts/helvetiker_bold.typeface.json"
+          font={`${import.meta.env.BASE_URL}fonts/helvetiker_bold.typeface.json`}
           size={2.35}
           height={0.58}
           curveSegments={12}

@@ -2,6 +2,7 @@ import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { MEMORY_THEMES } from '../constants/scenes.js';
+import { audioManager } from '../audio/AudioManager.js';
 
 function createMemoryCardTexture(theme) {
   const c = document.createElement('canvas');
@@ -70,7 +71,15 @@ function SymbolicSculpture({ theme, index }) {
   });
 
   return (
-    <group ref={groupRef} position={theme.position}>
+    <group
+      ref={groupRef}
+      position={theme.position}
+      onPointerOver={() => audioManager.playMemoryChime(index, theme.position)}
+      onClick={(e) => {
+        e.stopPropagation();
+        audioManager.playMemoryChime(index, theme.position);
+      }}
+    >
       {/* Floating glowing memory photograph frame */}
       <mesh>
         <planeGeometry args={[2.9, 1.92]} />

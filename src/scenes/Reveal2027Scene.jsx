@@ -10,11 +10,11 @@ export function Reveal2027Scene({ progress = 0, fireworkTrigger = 0, lowQuality 
   const boomedRef = useRef(false);
 
   useEffect(() => {
-    if (progress >= 0.36 && !boomedRef.current) {
+    if (progress >= 0.26 && !boomedRef.current) {
       boomedRef.current = true;
       audioEngine.playRevealBoom();
     }
-    if (progress < 0.1) {
+    if (progress < 0.08) {
       boomedRef.current = false;
     }
   }, [progress]);

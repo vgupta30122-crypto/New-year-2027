@@ -112,7 +112,7 @@ export function FireworksSystem({
     }
 
     if (playSound && soundEnabled) {
-      audioEngine.playFireworkBurst(0.55 + Math.random() * 0.35);
+      audioEngine.playFireworkBurst(0.55 + Math.random() * 0.35, [cx, cy, cz]);
     }
   };
 

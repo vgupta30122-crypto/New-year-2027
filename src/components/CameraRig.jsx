@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { getCameraShot } from '../animations/cameraDirector.js';
+import { audioManager } from '../audio/AudioManager.js';
 
 export function CameraRig({ sceneId, progress, portalActivating, prefersReducedMotion }) {
   const { camera } = useThree();
@@ -36,6 +37,7 @@ export function CameraRig({ sceneId, progress, portalActivating, prefersReducedM
     }
 
     camera.lookAt(smoothTargetRef.current);
+    audioManager.syncListener(camera);
   });
 
   return null;

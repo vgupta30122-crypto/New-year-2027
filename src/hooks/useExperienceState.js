@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SCENES } from '../constants/scenes.js';
-import { audioEngine } from '../audio/AudioEngine.js';
+import { audioManager } from '../audio/AudioManager.js';
 
-export function useExperienceState({ isTargetPassed, prefersReducedMotion }) {
+export function useExperienceState({ isTargetPassed, prefersReducedMotion, paused = false }) {
   const [sceneIndex, setSceneIndex] = useState(() => (isTargetPassed ? 4 : 0));
   const [sceneProgress, setSceneProgress] = useState(0); // 0..1 inside timed scene
   const [isAutoPlay, setIsAutoPlay] = useState(!prefersReducedMotion);
@@ -28,10 +28,8 @@ export function useExperienceState({ isTargetPassed, prefersReducedMotion }) {
       if (clamped === sceneIndex && !portalActivating) return;
 
       clearTransitionTimer();
-      audioEngine.playTransition();
-      if (clamped === 4) {
-        audioEngine.playRevealBoom();
-      }
+      const targetScene = SCENES[clamped];
+      audioManager.playTransition(targetScene?.id);
 
       if (withFlash) {
         setIsTransitioning(true);
@@ -40,6 +38,9 @@ export function useExperienceState({ isTargetPassed, prefersReducedMotion }) {
           setSceneProgress(0);
           progressRef.current = 0;
           setPortalActivating(false);
+          if (targetScene) {
+            audioManager.setScene(targetScene.id, { playTransitionCue: false });
+          }
           transitionTimerRef.current = window.setTimeout(() => {
             setIsTransitioning(false);
           }, 520);
@@ -49,6 +50,9 @@ export function useExperienceState({ isTargetPassed, prefersReducedMotion }) {
         setSceneProgress(0);
         progressRef.current = 0;
         setPortalActivating(false);
+        if (targetScene) {
+          audioManager.setScene(targetScene.id, { playTransitionCue: false });
+        }
       }
     },
     [sceneIndex, portalActivating]
@@ -69,8 +73,7 @@ export function useExperienceState({ isTargetPassed, prefersReducedMotion }) {
   const activatePortal = useCallback(() => {
     if (portalActivating) return;
     setPortalActivating(true);
-    audioEngine.start();
-    audioEngine.playPortalActivate();
+    audioManager.playPortalActivate();
     clearTransitionTimer();
     transitionTimerRef.current = window.setTimeout(() => {
       setIsTransitioning(true);
@@ -79,6 +82,7 @@ export function useExperienceState({ isTargetPassed, prefersReducedMotion }) {
         setSceneProgress(0);
         progressRef.current = 0;
         setPortalActivating(false);
+        audioManager.setScene('memories', { playTransitionCue: false });
         transitionTimerRef.current = window.setTimeout(() => {
           setIsTransitioning(false);
         }, 380);
@@ -88,7 +92,7 @@ export function useExperienceState({ isTargetPassed, prefersReducedMotion }) {
 
   const replayExperience = useCallback(() => {
     clearTransitionTimer();
-    audioEngine.playTransition();
+    audioManager.playTransition('universe');
     setIsTransitioning(true);
     transitionTimerRef.current = window.setTimeout(() => {
       setReplaySeed((s) => s + 1);
@@ -97,6 +101,7 @@ export function useExperienceState({ isTargetPassed, prefersReducedMotion }) {
       progressRef.current = 0;
       setPortalActivating(false);
       setIsAutoPlay(!prefersReducedMotion);
+      audioManager.setScene('universe', { force: true, playTransitionCue: false });
       transitionTimerRef.current = window.setTimeout(() => {
         setIsTransitioning(false);
       }, 520);
@@ -123,9 +128,10 @@ export function useExperienceState({ isTargetPassed, prefersReducedMotion }) {
       const dt = Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
 
-      if (isAutoPlay && !isTransitioning && !portalActivating) {
+      if (isAutoPlay && !paused && !isTransitioning && !portalActivating) {
         progressRef.current = Math.min(1, progressRef.current + dt / duration);
         setSceneProgress(progressRef.current);
+        audioManager.setSceneProgressModulation(currentScene.id, progressRef.current);
 
         if (progressRef.current >= 1 && sceneIndex < SCENES.length - 1) {
           goToScene(sceneIndex + 1);
@@ -137,7 +143,7 @@ export function useExperienceState({ isTargetPassed, prefersReducedMotion }) {
 
     rafId = window.requestAnimationFrame(step);
     return () => window.cancelAnimationFrame(rafId);
-  }, [currentScene, isAutoPlay, isTransitioning, portalActivating, sceneIndex, goToScene, replaySeed]);
+  }, [currentScene, isAutoPlay, paused, isTransitioning, portalActivating, sceneIndex, goToScene, replaySeed]);
 
   // If real-time countdown crosses midnight while sitting in Scene 4, leap to 2027 reveal!
   useEffect(() => {
@@ -149,6 +155,7 @@ export function useExperienceState({ isTargetPassed, prefersReducedMotion }) {
   // Keyboard shortcuts for effortless navigation
   useEffect(() => {
     const onKeyDown = (e) => {
+      if (paused) return;
       if (e.key === 'ArrowRight') nextScene();
       else if (e.key === 'ArrowLeft') prevScene();
       else if (e.key === ' ' && sceneIndex === 1 && !portalActivating) {
@@ -158,10 +165,11 @@ export function useExperienceState({ isTargetPassed, prefersReducedMotion }) {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [nextScene, prevScene, sceneIndex, portalActivating, activatePortal]);
+  }, [paused, nextScene, prevScene, sceneIndex, portalActivating, activatePortal]);
 
   // Wheel scrub inside timed scenes (memories / universe / new world)
   useEffect(() => {
+    if (paused) return undefined;
     let lastWheel = 0;
     const onWheel = (e) => {
       const now = performance.now();
@@ -170,6 +178,7 @@ export function useExperienceState({ isTargetPassed, prefersReducedMotion }) {
         const delta = e.deltaY * 0.00055;
         progressRef.current = Math.max(0, Math.min(0.995, progressRef.current + delta));
         setSceneProgress(progressRef.current);
+        audioManager.setSceneProgressModulation(currentScene.id, progressRef.current);
         if (e.deltaY > 30 && progressRef.current > 0.98 && now - lastWheel > 700) {
           lastWheel = now;
           nextScene();
@@ -185,7 +194,7 @@ export function useExperienceState({ isTargetPassed, prefersReducedMotion }) {
     };
     window.addEventListener('wheel', onWheel, { passive: true });
     return () => window.removeEventListener('wheel', onWheel);
-  }, [currentScene, nextScene, prevScene, sceneIndex]);
+  }, [paused, currentScene, nextScene, prevScene, sceneIndex]);
 
   useEffect(() => () => clearTransitionTimer(), []);
 
